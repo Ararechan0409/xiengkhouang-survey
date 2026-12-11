@@ -524,6 +524,21 @@
     }
 
     render();
+
+    const GAS_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbwW1e8X8GvY_YZ1l9rHQYIyjNY448eSbjV1j8c3VaabyB4FBB7m_zmUei6iF1vdBbI1/exec";
+
+    async function sendPayloadToSheet(payload) {
+      if (!GAS_WEBAPP_URL || GAS_WEBAPP_URL.startsWith("ここに")) {
+        throw new Error("GASのURLが未設定です");
+      }
+      await fetch(GAS_WEBAPP_URL, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(payload)
+      });
+    }
+
   </script>
 </body>
 </html>
