@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>シェンクワン旅・出発前シミュレーション（プロトタイプ）</title>
+  <style>
+    :root {
+      --bg: #f6f4ef;
+      --card: #ffffff;
+      --ink: #1f2933;
+      --muted: #5f6c7b;
+      --accent: #1d6f5f;
+      --accent-soft: #e6f2ef;
+      --accent-2: #d97706;
+      --border: #dfe4e8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Sans", "Noto Sans JP", sans-serif;
+      background: linear-gradient(180deg, #eef4f2 0%, var(--bg) 55%);
+      color: var(--ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .app {
+      width: 100%;
+      max-width: 640px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.08);
+      overflow: hidden;
+    }
+    .topbar {
+      padding: 16px 24px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: #fafbfc;
+    }
+    .badge {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+    .progress-wrap {
+      flex: 1;
+      height: 8px;
+      background: #e5e7eb;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      transition: width 0.3s ease;
+    }
+    .step-label {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .content {
+      padding: 28px 24px 32px;
+    }
+    h1 {
+      font-size: 24px;
+      line-height: 1.35;
+      margin: 0 0 12px;
+    }
+    h2 {
+      font-size: 20px;
+      line-height: 1.4;
+      margin: 0 0 8px;
+    }
+    p.lead {
+      color: var(--muted);
+      line-height: 1.65;
+      margin: 0 0 20px;
+      font-size: 15px;
+    }
+    .hint {
+      font-size: 13px;
+      color: var(--accent);
+      font-weight: 600;
+      margin-bottom: 14px;
+    }
+    .options {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      margin-bottom: 22px;
+    }
+    .opt-btn {
+      text-align: left;
+      background: #fff;
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+      font-size: 15px;
+      color: var(--ink);
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .opt-btn:hover {
+      border-color: var(--accent);
+      background: #f9fcFB;
+    }
+    .opt-btn.selected {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      font-weight: 600;
+    }
+    .check-mark {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--accent);
+    }
+    .subgrid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    .sub-block label.block-title {
+      display: block;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .chip {
+      border: 1.5px solid var(--border);
+      background: #fff;
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: 13px;
+      cursor: pointer;
+      color: var(--ink);
+    }
+    .chip.selected {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 700;
+    }
+    textarea {
+      width: 100%;
+      min-height: 84px;
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 14px;
+      font-family: inherit;
+      resize: vertical;
+      margin-bottom: 20px;
+    }
+    .actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .btn {
+      border: none;
+      border-radius: 12px;
+      padding: 12px 20px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+      margin-left: auto;
+    }
+    .btn-primary:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+    .btn-secondary {
+      background: #eef1f4;
+      color: var(--ink);
+    }
+    .result-card {
+      background: #f6faf8;
+      border: 1.5px solid #b9ddd4;
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 18px;
+    }
+    .result-type {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--accent-2);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 4px;
+    }
+    .result-title {
+      font-size: 22px;
+      font-weight: 800;
+      margin: 0 0 10px;
+    }
+    .summary-box {
+      background: #fafafa;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      font-size: 13px;
+      line-height: 1.6;
+      margin-bottom: 18px;
+    }
+    .summary-box pre {
+      margin: 8px 0 0;
+      white-space: pre-wrap;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+    }
+    .toast {
+      font-size: 13px;
+      color: var(--accent);
+      font-weight: 700;
+      margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="topbar">
+      <span class="badge">Xiengkhouang Pre-Trip</span>
+      <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+      <span class="step-label" id="stepLabel">Start</span>
+    </div>
+    <div class="content" id="appContent"></div>
+  </div>
+
+  <script>
+    const state = {
+      step: 0,
+      q1: null,
+      q2: [],
+      q3: null,
+      companion: null,
+      days: null,
+      timing: null,
+      comment: ""
+    };
+
+    const q1Options = [
+      { id: "history", label: "歴史・遺跡（ジャール平原、史跡など）", type: "歴史・文化ハンター" },
+      { id: "nature", label: "自然・山や村の風景", type: "高原ネイチャー探検家" },
+      { id: "culture_food", label: "地元グルメ・食文化・工芸品", type: "ローカル味覚＆手仕事旅" },
+      { id: "relax", label: "静けさ・のんびり癒やし・ローカルな暮らし", type: "スロー＆癒やし旅ビギナー" }
+    ];
+
+    const q2Options = [
+      "行き方・アクセス方法・所要時間",
+      "現地での移動手段（車・トゥクトゥク・ツアーの手配や料金）",
+      "観光スポットの回り方・モデルコース",
+      "治安・気候・服装・持ち物",
+      "食事・カフェ・宿泊施設の情報"
+    ];
+
+    const q3Options = [
+      "空港や拠点からのパッケージツアー・催行ツアーに参加したい",
+      "車やガイドを手配して、効率よく・楽に回りたい",
+      "自分のペースで自由に回りたい（移動手段や情報が分かりやすければ）",
+      "まだ決めていない・相場や選択肢を知りたい"
+    ];
+
+    const companions = ["ひとり旅", "パートナー・友人", "家族・グループ", "未定"];
+    const daysList = ["日帰り〜1泊", "2〜3泊", "4泊以上", "未定"];
+    const timings = ["近々行く予定", "数ヶ月先", "いつか行きたい（比較中）"];
+
+    function updateHeader() {
+      const totalSteps = 5; // 0: start, 1..4: questions, 5: result
+      const pct = Math.min(100, Math.round((state.step / totalSteps) * 100));
+      document.getElementById("progressBar").style.width = pct + "%";
+      if (state.step === 0) {
+        document.getElementById("stepLabel").textContent = "スタート";
+      } else if (state.step <= 4) {
+        document.getElementById("stepLabel").textContent = `Q${state.step} / 4`;
+      } else {
+        document.getElementById("stepLabel").textContent = "診断完了";
+      }
+    }
+
+    function render() {
+      updateHeader();
+      const el = document.getElementById("appContent");
+
+      if (state.step === 0) {
+        el.innerHTML = `
+          <h1>シェンクワン旅・<br>出発前シミュレーション</h1>
+          <p class="lead">
+            シェンクワン県への旅を計画中のあなたへ。<br>
+            4つの質問にゲーム感覚で答えると、<strong>あなたに合う旅タイプと事前チェックのポイント</strong>を案内します（約1〜2分）。
+          </p>
+          <div class="actions">
+            <button class="btn btn-primary" onclick="goStep(1)">チケットを発行して始める</button>
+          </div>
+        `;
+        return;
+      }
+
+      if (state.step === 1) {
+        el.innerHTML = `
+          <div class="hint">ステージ 1/4：旅の動機・興味</div>
+          <h2>シェンクワン旅で一番ワクワクするのはどれ？</h2>
+          <p class="lead">直感で1つ選んでください。</p>
+          <div class="options">
+            ${q1Options.map(o => `
+              <button class="opt-btn ${state.q1 === o.id ? "selected" : ""}" onclick="selectQ1('${o.id}')">
+                <span>${o.label}</span>
+                <span class="check-mark">${state.q1 === o.id ? "選択中" : ""}</span>
+              </button>
+            `).join("")}
+          </div>
+          <div class="actions">
+            <button class="btn btn-secondary" onclick="goStep(0)">戻る</button>
+            <button class="btn btn-primary" ${!state.q1 ? "disabled" : ""} onclick="goStep(2)">次へ</button>
+          </div>
+        `;
+        return;
+      }
+
+      if (state.step === 2) {
+        el.innerHTML = `
+          <div class="hint">ステージ 2/4：知りたい事前情報（最大2つ）</div>
+          <h2>出発前に一番知りたい・不安なことは？</h2>
+          <p class="lead">優先度が高いものを2つまで選んでください（現在 ${state.q2.length}/2 選択中）。</p>
+          <div class="options">
+            ${q2Options.map(item => {
+              const active = state.q2.includes(item);
+              return `
+                <button class="opt-btn ${active ? "selected" : ""}" onclick="toggleQ2('${escapeAttr(item)}')">
+                  <span>${item}</span>
+                  <span class="check-mark">${active ? "選択中" : ""}</span>
+                </button>
+              `;
+            }).join("")}
+          </div>
+          <div class="actions">
+            <button class="btn btn-secondary" onclick="goStep(1)">戻る</button>
+            <button class="btn btn-primary" ${state.q2.length === 0 ? "disabled" : ""} onclick="goStep(3)">次へ</button>
+          </div>
+        `;
+        return;
+      }
+
+      if (state.step === 3) {
+        el.innerHTML = `
+          <div class="hint">ステージ 3/4：移動・回り方の希望</div>
+          <h2>現地での移動やツアーについて、一番近いものは？</h2>
+          <p class="lead">あなたの希望に合うスタイルを1つ選んでください。</p>
+          <div class="options">
+            ${q3Options.map(item => `
+              <button class="opt-btn ${state.q3 === item ? "selected" : ""}" onclick="selectQ3('${escapeAttr(item)}')">
+                <span>${item}</span>
+                <span class="check-mark">${state.q3 === item ? "選択中" : ""}</span>
+              </button>
+            `).join("")}
+          </div>
+          <div class="actions">
+            <button class="btn btn-secondary" onclick="goStep(2)">戻る</button>
+            <button class="btn btn-primary" ${!state.q3 ? "disabled" : ""} onclick="goStep(4)">次へ</button>
+          </div>
+        `;
+        return;
+      }
+
+      if (state.step === 4) {
+        el.innerHTML = `
+          <div class="hint">ステージ 4/4：旅の基本条件＆ひとこと</div>
+          <h2>旅のスタイルを教えてください</h2>
+          <p class="lead">該当するものをタップしてください（任意コメントも歓迎です）。</p>
+          <div class="subgrid">
+            <div class="sub-block">
+              <label class="block-title">同行者</label>
+              <div class="chips">
+                ${companions.map(c => `<button type="button" class="chip ${state.companion === c ? "selected" : ""}" onclick="setField('companion', '${c}')">${c}</button>`).join("")}
+              </div>
+            </div>
+            <div class="sub-block">
+              <label class="block-title">滞在日数の目安</label>
+              <div class="chips">
+                ${daysList.map(d => `<button type="button" class="chip ${state.days === d ? "selected" : ""}" onclick="setField('days', '${d}')">${d}</button>`).join("")}
+              </div>
+            </div>
+            <div class="sub-block">
+              <label class="block-title">検討・訪問タイミング</label>
+              <div class="chips">
+                ${timings.map(t => `<button type="button" class="chip ${state.timing === t ? "selected" : ""}" onclick="setField('timing', '${t}')">${t}</button>`).join("")}
+              </div>
+            </div>
+          </div>
+          <label class="block-title" style="display:block;font-size:13px;font-weight:700;color:var(--muted);margin-bottom:6px;">
+            「これがあったら嬉しい！」「気になっていること」があればひとこと（任意）
+          </label>
+          <textarea oninput="state.comment = this.value" placeholder="例：ジャール平原の回り方の目安や、現地での移動手段の料金を知りたいです">${escapeHtml(state.comment)}</textarea>
+          <div class="actions">
+            <button class="btn btn-secondary" onclick="goStep(3)">戻る</button>
+            <button class="btn btn-primary" onclick="goStep(5)">診断結果を見る</button>
+          </div>
+        `;
+        return;
+      }
+
+      // Step 5: Result
+      const matched = q1Options.find(o => o.id === state.q1) || q1Options[0];
+      const payload = {
+        timestamp: new Date().toISOString(),
+        q1_interest: matched.label,
+        q2_info_needs: state.q2,
+        q3_mobility_preference: state.q3,
+        q4_companion: state.companion,
+        q4_days: state.days,
+        q4_timing: state.timing,
+        q5_comment: state.comment.trim()
+      };
+
+      el.innerHTML = `
+        <div class="hint">診断リザルト</div>
+        <div class="result-card">
+          <div class="result-type">YOUR TRAVEL STYLE</div>
+          <div class="result-title">${matched.type}</div>
+          <p class="lead" style="margin-bottom:10px;">
+            「${matched.label}」に惹かれるあなたには、事前の移動ルートと現地情報の整理が旅の満足度を大きく左右します。
+          </p>
+          <div style="font-size:14px;line-height:1.65;">
+            <strong>優先チェック情報：</strong> ${state.q2.length ? state.q2.join(" ／ ") : "未選択"}<br>
+            <strong>移動スタイルの目安：</strong> ${state.q3 || "未選択"}
+          </div>
+        </div>
+
+        <div class="summary-box">
+          <strong>【調査データ出力プレビュー（検証用）】</strong>
+          <pre id="jsonOut">${escapeHtml(JSON.stringify(payload, null, 2))}</pre>
+          <button type="button" class="btn btn-secondary" style="margin-top:10px;padding:8px 14px;font-size:13px;" onclick="copyJson()">回答JSONをコピー</button>
+          <div class="toast" id="toastMsg"></div>
+        </div>
+
+        <div class="actions">
+          <button class="btn btn-secondary" onclick="resetSim()">最初からやり直す</button>
+        </div>
+      `;
+    }
+
+    function escapeAttr(str) {
+      return str.replace(/'/g, "\\'");
+    }
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+    function goStep(n) {
+      state.step = n;
+      render();
+    }
+    function selectQ1(id) {
+      state.q1 = id;
+      render();
+    }
+    function toggleQ2(item) {
+      const idx = state.q2.indexOf(item);
+      if (idx >= 0) {
+        state.q2.splice(idx, 1);
+      } else if (state.q2.length < 2) {
+        state.q2.push(item);
+      }
+      render();
+    }
+    function selectQ3(item) {
+      state.q3 = item;
+      render();
+    }
+    function setField(key, val) {
+      state[key] = (state[key] === val) ? null : val;
+      render();
+    }
+    function copyJson() {
+      const txt = document.getElementById("jsonOut").textContent;
+      navigator.clipboard?.writeText(txt).then(() => {
+        document.getElementById("toastMsg").textContent = "JSONデータをコピーしました！";
+      }).catch(() => {
+        document.getElementById("toastMsg").textContent = "上のJSONを選択してコピーしてください。";
+      });
+    }
+    function resetSim() {
+      state.step = 0;
+      state.q1 = null;
+      state.q2 = [];
+      state.q3 = null;
+      state.companion = null;
+      state.days = null;
+      state.timing = null;
+      state.comment = "";
+      render();
+    }
+
+    render();
+  </script>
+</body>
+</html>
