@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>シェンクワン旅・出発前シミュレーション（プロトタイプ）</title>
+  <title>シェンクワン旅・出発前シミュレーション</title>
   <style>
     :root {
       --bg: #f6f4ef;
@@ -120,7 +120,7 @@
     }
     .opt-btn:hover {
       border-color: var(--accent);
-      background: #f9fcFB;
+      background: #f9fcfb;
     }
     .opt-btn.selected {
       border-color: var(--accent);
@@ -223,26 +223,26 @@
       font-weight: 800;
       margin: 0 0 10px;
     }
-    .summary-box {
+    .status-banner {
       background: #fafafa;
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 14px 16px;
-      font-size: 13px;
+      font-size: 14px;
       line-height: 1.6;
       margin-bottom: 18px;
+      color: var(--muted);
     }
-    .summary-box pre {
-      margin: 8px 0 0;
-      white-space: pre-wrap;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 12px;
-    }
-    .toast {
-      font-size: 13px;
+    .status-banner.ok {
+      background: #eef8f5;
+      border-color: #b9ddd4;
       color: var(--accent);
-      font-weight: 700;
-      margin-top: 8px;
+      font-weight: 600;
+    }
+    .status-banner.err {
+      background: #fef2f2;
+      border-color: #fecaca;
+      color: #b91c1c;
     }
   </style>
 </head>
@@ -257,6 +257,9 @@
   </div>
 
   <script>
+    // ★ここにGASのウェブアプリURLを貼り付けてください
+    const GAS_WEBAPP_URL = "ここにデプロイしたGASのURLを貼る";
+
     const state = {
       step: 0,
       q1: null,
@@ -265,7 +268,9 @@
       companion: null,
       days: null,
       timing: null,
-      comment: ""
+      comment: "",
+      submitted: false,
+      sendStatus: "idle" // idle | sending | ok | err
     };
 
     const q1Options = [
@@ -295,7 +300,7 @@
     const timings = ["近々行く予定", "数ヶ月先", "いつか行きたい（比較中）"];
 
     function updateHeader() {
-      const totalSteps = 5; // 0: start, 1..4: questions, 5: result
+      const totalSteps = 5;
       const pct = Math.min(100, Math.round((state.step / totalSteps) * 100));
       document.getElementById("progressBar").style.width = pct + "%";
       if (state.step === 0) {
@@ -305,6 +310,43 @@
       } else {
         document.getElementById("stepLabel").textContent = "診断完了";
       }
+    }
+
+    function buildPayload() {
+      const matched = q1Options.find(o => o.id === state.q1) || q1Options[0];
+      return {
+        timestamp: new Date().toISOString(),
+        q1_interest: matched.label,
+        q2_info_needs: state.q2,
+        q3_mobility_preference: state.q3,
+        q4_companion: state.companion || "",
+        q4_days: state.days || "",
+        q4_timing: state.timing || "",
+        q5_comment: state.comment.trim()
+      };
+    }
+
+    async function submitResponse() {
+      if (state.sendStatus === "sending" || state.sendStatus === "ok") return;
+      if (!GAS_WEBAPP_URL || GAS_WEBAPP_URL.startsWith("ここに")) {
+        state.sendStatus = "err";
+        render();
+        return;
+      }
+      state.sendStatus = "sending";
+      render();
+      try {
+        await fetch(GAS_WEBAPP_URL, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(buildPayload())
+        });
+        state.sendStatus = "ok";
+      } catch (e) {
+        state.sendStatus = "err";
+      }
+      render();
     }
 
     function render() {
@@ -422,7 +464,7 @@
           <textarea oninput="state.comment = this.value" placeholder="例：ジャール平原の回り方の目安や、現地での移動手段の料金を知りたいです">${escapeHtml(state.comment)}</textarea>
           <div class="actions">
             <button class="btn btn-secondary" onclick="goStep(3)">戻る</button>
-            <button class="btn btn-primary" onclick="goStep(5)">診断結果を見る</button>
+            <button class="btn btn-primary" onclick="finishSurvey()">診断結果を見る</button>
           </div>
         `;
         return;
@@ -430,16 +472,17 @@
 
       // Step 5: Result
       const matched = q1Options.find(o => o.id === state.q1) || q1Options[0];
-      const payload = {
-        timestamp: new Date().toISOString(),
-        q1_interest: matched.label,
-        q2_info_needs: state.q2,
-        q3_mobility_preference: state.q3,
-        q4_companion: state.companion,
-        q4_days: state.days,
-        q4_timing: state.timing,
-        q5_comment: state.comment.trim()
-      };
+      let statusHtml = `<div class="status-banner">回答データを送信しています...</div>`;
+      if (state.sendStatus === "ok") {
+        statusHtml = `<div class="status-banner ok">アンケート回答の記録が完了しました。ご協力ありがとうございます！</div>`;
+      } else if (state.sendStatus === "err") {
+        statusHtml = `
+          <div class="status-banner err">
+            回答の送信に失敗しました（通信環境または送信先URLの設定を確認してください）。<br>
+            <button type="button" class="btn btn-secondary" style="margin-top:10px;padding:8px 14px;font-size:13px;" onclick="retrySend()">再送信する</button>
+          </div>
+        `;
+      }
 
       el.innerHTML = `
         <div class="hint">診断リザルト</div>
@@ -455,12 +498,7 @@
           </div>
         </div>
 
-        <div class="summary-box">
-          <strong>【調査データ出力プレビュー（検証用）】</strong>
-          <pre id="jsonOut">${escapeHtml(JSON.stringify(payload, null, 2))}</pre>
-          <button type="button" class="btn btn-secondary" style="margin-top:10px;padding:8px 14px;font-size:13px;" onclick="copyJson()">回答JSONをコピー</button>
-          <div class="toast" id="toastMsg"></div>
-        </div>
+        ${statusHtml}
 
         <div class="actions">
           <button class="btn btn-secondary" onclick="resetSim()">最初からやり直す</button>
@@ -481,6 +519,15 @@
     function goStep(n) {
       state.step = n;
       render();
+    }
+    function finishSurvey() {
+      state.step = 5;
+      state.sendStatus = "idle";
+      submitResponse();
+    }
+    function retrySend() {
+      state.sendStatus = "idle";
+      submitResponse();
     }
     function selectQ1(id) {
       state.q1 = id;
@@ -503,14 +550,6 @@
       state[key] = (state[key] === val) ? null : val;
       render();
     }
-    function copyJson() {
-      const txt = document.getElementById("jsonOut").textContent;
-      navigator.clipboard?.writeText(txt).then(() => {
-        document.getElementById("toastMsg").textContent = "JSONデータをコピーしました！";
-      }).catch(() => {
-        document.getElementById("toastMsg").textContent = "上のJSONを選択してコピーしてください。";
-      });
-    }
     function resetSim() {
       state.step = 0;
       state.q1 = null;
@@ -520,25 +559,11 @@
       state.days = null;
       state.timing = null;
       state.comment = "";
+      state.sendStatus = "idle";
       render();
     }
 
     render();
-
-    const GAS_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbwW1e8X8GvY_YZ1l9rHQYIyjNY448eSbjV1j8c3VaabyB4FBB7m_zmUei6iF1vdBbI1/exec";
-
-    async function sendPayloadToSheet(payload) {
-      if (!GAS_WEBAPP_URL || GAS_WEBAPP_URL.startsWith("ここに")) {
-        throw new Error("GASのURLが未設定です");
-      }
-      await fetch(GAS_WEBAPP_URL, {
-        method: "POST",
-        mode: "no-cors",
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify(payload)
-      });
-    }
-
   </script>
 </body>
 </html>
